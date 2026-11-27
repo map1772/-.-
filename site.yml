@@ -1,0 +1,39 @@
+---
+- name: Развертывание настраиваемого сайта на Nginx
+  hosts: all
+  become: true
+
+  vars:
+    app_name: "MyFirstSite"
+    root_dir: "/var/www/my_site"
+    nginx_port: 8080
+
+  tasks:
+    - name: Создание корневого каталога сайта
+      ansible.builtin.file:
+        path: "{{ root_dir }}"
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: "0755"
+
+    - name: Формирование главной HTML-страницы из шаблона
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "{{ root_dir }}/index.html"
+        owner: www-data
+        group: www-data
+        mode: "0644"
+
+    - name: Формирование конфигурации Nginx из шаблона
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: /etc/nginx/sites-available/default
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Перечитывание конфигурации Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
